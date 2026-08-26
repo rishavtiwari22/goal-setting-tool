@@ -19,16 +19,25 @@ export default function ForgotPassword() {
     setLoading(true);
     try {
       const authBase = ENV.AUTH_API_URL();
-      await fetch(`${authBase}/forgot-password`, {
+      const response = await fetch(`${authBase}/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      // Always show the generic success message — matches backend's no-enumeration policy.
+      
+      if (!response.ok) {
+        try {
+          const data = await response.json();
+          toast.error(data.error || `Server error (${response.status})`);
+        } catch {
+          toast.error(`Error connecting to server (${response.status})`);
+        }
+        return;
+      }
+      
       setSubmitted(true);
-    } catch {
-      // Even on network error, show the same message to avoid leaking state.
-      setSubmitted(true);
+    } catch (err: any) {
+      toast.error(`Network error: Could not reach the backend. Is it running?`);
     } finally {
       setLoading(false);
     }
